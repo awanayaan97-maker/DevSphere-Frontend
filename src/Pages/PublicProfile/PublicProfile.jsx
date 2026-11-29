@@ -3,21 +3,24 @@ import { useNavigate, useParams } from "react-router-dom";
 import ResponsePopup from "../../Components/ResponsePopup/ResponsePopup";
 import "./PublicProfile.css";
 import Alert from "../../Components/Alert/Alert";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import PostCard from "../../Components/PostCard/PostCard";
 import SectionLoader from "../../Components/SectionLoader/SectionLoader";
 import useApiQuery from "../../hooks/useApiQuery";
 import { useFollowToggle } from "../../hooks/useFollowToggle";
+import { AuthContext } from "../../Context/AuthContext";
 const API_URL = import.meta.env.VITE_API_URL;
 
 function PublicProfile() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user: loggedinUser } = useContext(AuthContext)
     const [showAlert, setShowAlert] = useState(false);
     const { isLoading, error, setError, data, queryKey } = useApiQuery({
         url: `${API_URL}/api/user/public/${id}`,
         type: "GET",
-        isAuthorized: false
+        isAuthorized: false,
+        queryKey: ['articles', 'feed', loggedinUser._id, `${API_URL}/api/user/public/${id}`]
     })
 
     const { isFollowing, toggleFollow, showFollowAlert, setShowFollowAlert } = useFollowToggle({
@@ -26,7 +29,7 @@ function PublicProfile() {
     })
 
     if (isLoading) return <SectionLoader />;
-    if (error) return  <ResponsePopup message={error} closePopup={() => setError(null)} />;
+    if (error) return <ResponsePopup message={error} closePopup={() => setError(null)} />;
     if (data.length === 0) return null;
 
     const user = data;

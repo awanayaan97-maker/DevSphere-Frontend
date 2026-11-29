@@ -7,7 +7,6 @@ import useLoginChecker from "./useLoginChecker";
 import { updateItemLike } from "../utils/updateLike";
 
 export function useLikeToggle() {
-
     const queryClient = useQueryClient();
     const { callApi } = useCallApi();
     const { isLoggedIn } = useLoginChecker();
@@ -15,7 +14,6 @@ export function useLikeToggle() {
     const [showLikeAlert, setShowLikeAlert] = useState(false);
 
     const mutation = useMutation({
-
         mutationFn: async ({ url }) => {
             const result = await callApi(url, "PATCH", {}, token);
             if (!result?.status) throw new Error(result?.message || "Like failed");
@@ -29,16 +27,18 @@ export function useLikeToggle() {
             }
 
             await queryClient.cancelQueries({ queryKey });
-            const previousData = queryClient.getQueryData(queryKey);
+            const previousData = queryClient.getQueriesData({ queryKey });
 
-            queryClient.setQueryData(queryKey, (oldData) => {
-
+            queryClient.setQueriesData({ queryKey }, (oldData) => {
                 if (!oldData) return oldData;
+
                 if (oldData.pages) {
                     return {
                         ...oldData,
                         pages: oldData.pages.map((page) =>
-                            page.map((item) => updateItemLike(item, itemId))
+                            Array.isArray(page)
+                                ? page.map((item) => updateItemLike(item, itemId))
+                                : page
                         ),
                     };
                 }
@@ -48,16 +48,38 @@ export function useLikeToggle() {
                 }
 
                 if (typeof oldData === "object") {
-
                     if (oldData._id === itemId) {
                         return updateItemLike(oldData, itemId);
                     }
 
-                    if (oldData.data && oldData.data._id === itemId) {
+                    if (Array.isArray(oldData.userArticleData)) {
                         return {
                             ...oldData,
-                            data: updateItemLike(oldData.data, itemId),
+                            userArticleData: oldData.userArticleData.map((item) =>
+                                updateItemLike(item, itemId)
+                            ),
                         };
+                    }
+
+                    if (oldData.data) {
+                        if (oldData.data._id === itemId) {
+                            return {
+                                ...oldData,
+                                data: updateItemLike(oldData.data, itemId),
+                            };
+                        }
+
+                        if (Array.isArray(oldData.data.userArticleData)) {
+                            return {
+                                ...oldData,
+                                data: {
+                                    ...oldData.data,
+                                    userArticleData: oldData.data.userArticleData.map((item) =>
+                                        updateItemLike(item, itemId)
+                                    ),
+                                },
+                            };
+                        }
                     }
                 }
 
@@ -67,17 +89,19 @@ export function useLikeToggle() {
             return { previousData, queryKey };
         },
 
-        onError: (err, context) => {
+        onError: (err, _variables, context) => {
             if (err.message === "UNAUTHENTICATED") return;
 
-            if (context?.previousData && context?.queryKey) {
-                queryClient.setQueryData(context.queryKey, context.previousData);
+            if (Array.isArray(context?.previousData)) {
+                context.previousData.forEach(([exactKey, data]) => {
+                    queryClient.setQueryData(exactKey, data);
+                });
             }
         },
 
-        onSettled: (context) => {
-            if (context?.queryKey) {
-                queryClient.invalidateQueries({ queryKey: context.queryKey });
+        onSettled: (_data, _error, variables) => {
+            if (variables?.queryKey) {
+                queryClient.invalidateQueries({ queryKey: variables.queryKey });
             }
         },
     });

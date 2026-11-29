@@ -81,10 +81,13 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
     };
 
     const handleLikeClick = () => {
+
+        console.log(post._id, "Post ki id");
+        console.log(queryKey, "query key");
         toggleLikeMutation.mutate({
             url: `${API_URL}/api/article/like/${post._id}`,
             itemId: post._id,
-            queryKey,
+            queryKey: ['articles', 'feed', user._id]
         });
     };
 

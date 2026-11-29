@@ -1,6 +1,9 @@
 
 
 export function updateItemLike(item, itemId) {
+    console.log(item);
+    console.log(itemId);
+    
     if (item._id === itemId) {
         const nextIsLiked = !item.isLiked;
         return {
