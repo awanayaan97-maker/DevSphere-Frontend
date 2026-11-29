@@ -679,7 +679,7 @@ function ReadArticle() {
                             <div className="sidebar-author-info">
 
                                 <strong>
-                                    {getInitials(author)}
+                                    {`${author?.firstName} ${author?.lastName}`}
                                 </strong>
 
 
