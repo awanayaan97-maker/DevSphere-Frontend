@@ -1,8 +1,8 @@
 
-export function getInitials(userData) {
 
-    const firstName = userData?.firstName || "";
-    const lastName = userData?.lastName || "";
-    const initials = `${firstName} ${lastName}`.trim()
+export function getInitials(userData) {
+    const firstInitial = userData?.firstName?.trim().charAt(0) || "";
+    const lastInitial = userData?.lastName?.trim().charAt(0) || "";
+    const initials = `${firstInitial}${lastInitial}`.toUpperCase();
     return initials || "U";
 }
