@@ -38,6 +38,9 @@ function Explore() {
     if (tagsLoading || devsLoading) return <SectionLoader />
     if (error) return <ResponsePopup message={error} closePopup={() => setError(null)} />
 
+    console.log(popularUsers, 'user ka data');
+    
+
     return (
         <div className="explore-page">
 

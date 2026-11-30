@@ -64,7 +64,7 @@ function SidebarDevItem({ dev, navigate }) {
             <div className="developer-info">
                 <strong>{`${dev?.firstName} ${dev?.lastName}`}</strong>
                 <span>{dev?.role}</span>
-                <span className="developer-followers">{`${dev?.followersCount} followers`}</span>
+                {/* <span className="developer-followers">{`${dev?.followersCount} followers`}</span> */}
             </div>
 
             <button
