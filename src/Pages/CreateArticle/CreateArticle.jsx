@@ -1,6 +1,6 @@
 
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import ArticleEditor from "../../Components/ArticleEditor/ArticleEditor";
 import "./CreateArticle.css";
 import useForm from "../../hooks/useInputHandler";
@@ -14,6 +14,7 @@ import CategorySelect from "../../Components/CategorySelect/CategorySelect";
 import useApiQuery from "../../hooks/useApiQuery";
 import { useQueryClient } from "@tanstack/react-query";
 import useCallApi from "../../hooks/useCallApi";
+import { AuthContext } from "../../Context/AuthContext";
 
 
 function CreateArticle() {
@@ -22,7 +23,8 @@ function CreateArticle() {
     const navigate = useNavigate();
     const API_URL = import.meta.env.VITE_API_URL;
     const token = localStorage.getItem("token");
-    const queryClient = useQueryClient()
+    const queryClient = useQueryClient();
+    const { user } = useContext(AuthContext)
     const { isLoggedIn } = useLoginChecker();
     const { callApi } = useCallApi()
     const [tagInput, setTagInput] = useState("");
@@ -66,7 +68,7 @@ function CreateArticle() {
         const result = await callApi(url, "POST", inputData, token)
 
         if (result?.status) {
-            queryClient.invalidateQueries({ queryKey: [`${API_URL}/api/article/${id}`] })
+            queryClient.invalidateQueries({ queryKey: ["articles","feed", user?._id] })
             navigate('/')
         };
         if (!result?.status) return setError(result?.message)
