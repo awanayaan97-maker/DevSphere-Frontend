@@ -24,11 +24,12 @@ function Community() {
 
     const API_URL = import.meta.env.VITE_API_URL;
     const token = localStorage.getItem("token");
+    const queryClient = useQueryClient();
+    const { user } = useContext(AuthContext);
     const [showComposer, setShowComposer] = useState(false);
     const [postToEdit, setPostToEdit] = useState(null);
     const [isAIopen, setIsAIopen] = useState(false);
-    const { user } = useContext(AuthContext);
-    const queryClient = useQueryClient();
+    const [confirmDeletePost, setConfirmDeletePost] = useState(null)
     const { callApi } = useCallApi();
     const { trendingTopics, popularUsers, tagsLoading, devsLoading } = useDiscoverData("posts")
     const { showAlert, setShowAlert, check } = useCheckLogin();
@@ -55,9 +56,12 @@ function Community() {
     }
 
     async function handleDeletePost(postId) {
-        if (!queryKey || !Array.isArray(queryKey) || queryKey.length === 0) {
+        if (!postId || !queryKey || !Array.isArray(queryKey) || queryKey.length === 0) {
             return;
         }
+
+        const targetPostId = postId;
+        setConfirmDeletePost(null);
 
         await queryClient.cancelQueries({ queryKey });
         const previousQueries = queryClient.getQueriesData({ queryKey });
@@ -71,14 +75,14 @@ function Community() {
                 ...oldData,
                 pages: oldData.pages.map((page) =>
                     Array.isArray(page)
-                        ? page.filter((post) => post._id !== postId)
+                        ? page.filter((post) => post._id !== targetPostId)
                         : page
                 ),
             };
         });
 
         try {
-            const apiUrl = `${API_URL}/api/post/${postId}`;
+            const apiUrl = `${API_URL}/api/post/${targetPostId}`;
             const result = await callApi(apiUrl, "DELETE", null, token);
 
             if (!result?.status) {
@@ -96,6 +100,7 @@ function Community() {
             }
         }
     }
+
     const handleSort = (e) => updateFilter("sort", e.target.value.trim());
     const handleFeed = (value) => updateFilter("feed", value, "topic");
     const handleTopic = (value) => updateFilter("topic", value, "feed");
@@ -104,12 +109,15 @@ function Community() {
     if (tagsLoading || devsLoading) return <SectionLoader />
     if (error) return <ResponsePopup message={error} closePopup={() => setError(null)} />
 
-    if (showAlert) return <Alert
-        title="Login Required"
-        message="Please log in or create an account to continue."
-        actionText="Login Now"
-        onAction={() => navigate("/login")}
-        onClose={() => setShowAlert(false)}
+    if (showAlert || confirmDeletePost !== null) return <Alert
+        title={showAlert ? `Login Required` : 'Delete Post'}
+        message={showAlert ? 'Please log in or create an account to continue' : 'Are you sure you want to delete post?'}
+        actionText={showAlert ? 'Login Now' : 'Delete Post'}
+        onAction={showAlert ? () => navigate("/login") : () => handleDeletePost(confirmDeletePost)}
+        onClose={() => {
+            setShowAlert(false)
+            setConfirmDeletePost(null)
+        }}
     />
 
     return (
@@ -321,7 +329,7 @@ function Community() {
                                     key={post._id}
                                     post={post}
                                     onEdit={handleEditPost}
-                                    onDelete={handleDeletePost}
+                                    onDelete={setConfirmDeletePost}
                                     queryKey={queryKey}
                                 />
                             ))}

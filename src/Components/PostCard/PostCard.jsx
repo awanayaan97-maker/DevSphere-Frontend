@@ -23,6 +23,7 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
     const navigate = useNavigate();
     const { showAlert, setShowAlert, check } = useCheckLogin();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [confirmDeleteArticle, setConfirmDeleteArticle] = useState(null)
     const { callApi } = useCallApi();
     const { showLikeAlert, setShowLikeAlert, toggleLikeMutation } = useLikeToggle();
     const { bookmarkAlert, setBookmarkAlert, toggleBookmarkMutation } = useBookmarkToggle();
@@ -68,7 +69,11 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
     }
 
     const handleDeleteArticle = (id) => {
+        if (!id) return;
+
+        const targetArticleId = id;
         setMenuOpen(false);
+        setConfirmDeleteArticle(null);
 
         const deleteDraft = async () => {
             if (!queryKey || !Array.isArray(queryKey) || queryKey.length === 0) {
@@ -87,14 +92,19 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
                     ...oldData,
                     pages: oldData.pages.map((page) =>
                         Array.isArray(page)
-                            ? page.filter((article) => article._id !== id)
+                            ? page.filter((article) => article._id !== targetArticleId)
                             : page
                     ),
                 };
             });
 
             try {
-                const result = await callApi(`${API_URL}/api/article/${id}`, "DELETE", [], token);
+                const result = await callApi(
+                    `${API_URL}/api/article/${targetArticleId}`,
+                    "DELETE",
+                    [],
+                    token
+                );
 
                 if (!result?.status) {
                     throw new Error("Delete failed");
@@ -169,15 +179,16 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    if (showAlert || showLikeAlert || bookmarkAlert) return <Alert
-        title="Login Required"
-        message="Please log in or create an account to continue."
-        actionText="Login Now"
-        onAction={() => navigate("/login")}
+    if (showAlert || showLikeAlert || bookmarkAlert || confirmDeleteArticle !== null) return <Alert
+        title={confirmDeleteArticle ? 'Delete Article?' : 'Login Required'}
+        message={confirmDeleteArticle ? 'Are you sure you want to delete article' : 'Please log in or create an account to continue'}
+        actionText={confirmDeleteArticle ? 'Delete Article' : 'Login Now'}
+        onAction={confirmDeleteArticle ? () => handleDeleteArticle(confirmDeleteArticle) : () => navigate("/login")}
         onClose={() => {
             setShowAlert(false)
             setShowLikeAlert(false)
             setBookmarkAlert(false)
+            setConfirmDeleteArticle(null)
         }}
     />
 
@@ -209,7 +220,7 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
                             <button
                                 type="button"
                                 className="delete-option"
-                                onClick={() => handleDeleteArticle(post._id)}
+                                onClick={() => setConfirmDeleteArticle(post._id)}
                             >
                                 <i className="fa-regular fa-trash-can"></i>
                                 Delete Article
