@@ -55,16 +55,25 @@ function Community() {
     }
 
     async function handleDeletePost(postId) {
+        if (!queryKey || !Array.isArray(queryKey) || queryKey.length === 0) {
+            return;
+        }
 
-        const targetQueryKey = ["feed", user?._id, url];
-        const previousFeedData = queryClient.getQueryData(targetQueryKey);
-        queryClient.setQueryData(targetQueryKey, (old) => {
-            if (!old) return old;
+        await queryClient.cancelQueries({ queryKey });
+        const previousQueries = queryClient.getQueriesData({ queryKey });
+
+        queryClient.setQueriesData({ queryKey }, (oldData) => {
+            if (!oldData || !Array.isArray(oldData.pages)) {
+                return oldData;
+            }
+
             return {
-                ...old,
-                pages: old.pages.map((page) =>
-                    page.filter((post) => post._id !== postId)
-                )
+                ...oldData,
+                pages: oldData.pages.map((page) =>
+                    Array.isArray(page)
+                        ? page.filter((post) => post._id !== postId)
+                        : page
+                ),
             };
         });
 
@@ -75,16 +84,18 @@ function Community() {
             if (!result?.status) {
                 throw new Error("Delete failed");
             }
-        }
 
-        catch (error) {
+            await queryClient.invalidateQueries({ queryKey });
+        } catch (error) {
             console.error("Failed to delete post, rolling back:", error);
-            if (previousFeedData) {
-                queryClient.setQueryData(targetQueryKey, previousFeedData);
+
+            if (Array.isArray(previousQueries)) {
+                previousQueries.forEach(([exactKey, data]) => {
+                    queryClient.setQueryData(exactKey, data);
+                });
             }
         }
     }
-
     const handleSort = (e) => updateFilter("sort", e.target.value.trim());
     const handleFeed = (value) => updateFilter("feed", value, "topic");
     const handleTopic = (value) => updateFilter("topic", value, "feed");

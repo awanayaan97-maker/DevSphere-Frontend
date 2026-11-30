@@ -73,7 +73,6 @@ function Home() {
     const handleFeedChange = (value) => updateFilter('feed', value)
     if (loading) return <SectionLoader />
     if (error) return <ResponsePopup message={error} closePopup={() => setError(null)} />
-
     return (
         <main className="home-page">
             <section className="home-header">

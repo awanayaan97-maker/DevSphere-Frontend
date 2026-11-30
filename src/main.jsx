@@ -31,6 +31,7 @@ import SinglePostPage from './Pages/SinglePostPage/SinglePostPage';
 import { CommunityAIProvider } from './Context/CommunityAIContext';
 import Dashboard from './Pages/Dashboard/Dashboard';
 import { NetworkBanner } from './Components/NetworkBanner/NetworkBanner';
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 
 const queryClient = new QueryClient({
@@ -197,6 +198,7 @@ createRoot(document.getElementById('root')).render(
 
   <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
     <QueryClientProvider client={queryClient}>
+      <ReactQueryDevtools initialIsOpen={false}/>
       <CommunityAIProvider>
         <ThemeProvider>
           <AuthProvider>

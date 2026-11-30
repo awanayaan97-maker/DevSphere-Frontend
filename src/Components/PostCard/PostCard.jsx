@@ -32,7 +32,7 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
     const preview = handlePostDescription(plainText, 200);
     const isOwnArticle = !isBookmarkPage && (post?.authorDetails?._id === user?._id);
 
-     const {
+    const {
         commentsOpen,
         setCommentsOpen,
         comments,
@@ -45,7 +45,7 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
         handleDeleteComment,
         commentsLoading
     } = useComments(post?._id, "article")
-    
+
 
     function stripHTML(html) {
         const doc = new DOMParser().parseFromString(html, "text/html");
@@ -69,12 +69,47 @@ function PostCard({ post, isBookmarkPage, url, queryKey }) {
 
     const handleDeleteArticle = (id) => {
         setMenuOpen(false);
+
         const deleteDraft = async () => {
-            const result = await callApi(`${API_URL}/api/article/${id}`, "DELETE", [], token);
-            if (result?.status) {
-                queryClient.invalidateQueries({ queryKey: ["feed", user?._id, url] })
-                return
-            };
+            if (!queryKey || !Array.isArray(queryKey) || queryKey.length === 0) {
+                return;
+            }
+
+            await queryClient.cancelQueries({ queryKey });
+            const previousQueries = queryClient.getQueriesData({ queryKey });
+
+            queryClient.setQueriesData({ queryKey }, (oldData) => {
+                if (!oldData || !Array.isArray(oldData.pages)) {
+                    return oldData;
+                }
+
+                return {
+                    ...oldData,
+                    pages: oldData.pages.map((page) =>
+                        Array.isArray(page)
+                            ? page.filter((article) => article._id !== id)
+                            : page
+                    ),
+                };
+            });
+
+            try {
+                const result = await callApi(`${API_URL}/api/article/${id}`, "DELETE", [], token);
+
+                if (!result?.status) {
+                    throw new Error("Delete failed");
+                }
+
+                await queryClient.invalidateQueries({ queryKey });
+            } catch (error) {
+                console.error("Failed to delete article, rolling back:", error);
+
+                if (Array.isArray(previousQueries)) {
+                    previousQueries.forEach(([exactKey, data]) => {
+                        queryClient.setQueryData(exactKey, data);
+                    });
+                }
+            }
         };
 
         deleteDraft();
