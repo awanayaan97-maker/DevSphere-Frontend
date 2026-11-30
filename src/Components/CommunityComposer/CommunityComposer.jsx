@@ -19,7 +19,7 @@ const ALLOWED_IMAGE_TYPES = [
     "image/webp",
 ];
 
-function CommunityComposer({ onClose, postToEdit = null, queryKey}) {
+function CommunityComposer({ onClose, postToEdit = null, queryKey }) {
     const imageInputRef = useRef(null);
     const previewUrlsRef = useRef(new Set());
     const [postText, setPostText] = useState("");
@@ -202,7 +202,6 @@ function CommunityComposer({ onClose, postToEdit = null, queryKey}) {
     };
 
     const handlePublish = async (event) => {
-
         event.preventDefault();
         if (Object.keys(attachmentErrors).length > 0) {
             return;
@@ -261,36 +260,44 @@ function CommunityComposer({ onClose, postToEdit = null, queryKey}) {
 
             if (postResult?.status) {
                 const updatedPost = postResult.data;
-                const targetQueryKey = queryKey;
-                queryClient.setQueryData(targetQueryKey, (old) => {
 
-                    if (!old) return old;
-                    if (postToEdit?._id) {
-                        return {
-                            ...old,
-                            pages: old.pages.map((page) =>
-                                page.map((post) =>
-                                    post._id === postToEdit._id
-                                        ? { ...post, ...updatedPost }
-                                        : post
-                                )
-                            ),
-                        };
-                    } else {
+                if (queryKey && Array.isArray(queryKey) && queryKey.length > 0) {
+                    queryClient.setQueriesData({ queryKey }, (old) => {
+                        if (!old || !Array.isArray(old.pages)) return old;
 
-                        const newPages = [...old.pages];
-                        if (newPages.length > 0) {
-                            newPages[0] = [updatedPost, ...newPages[0]];
+                        if (postToEdit?._id) {
+                            return {
+                                ...old,
+                                pages: old.pages.map((page) =>
+                                    Array.isArray(page)
+                                        ? page.map((post) =>
+                                            post._id === postToEdit._id
+                                                ? { ...post, ...updatedPost }
+                                                : post
+                                        )
+                                        : page
+                                ),
+                            };
                         } else {
-                            newPages[0] = [updatedPost];
-                        }
+                            const newPages = old.pages.map((page) =>
+                                Array.isArray(page) ? [...page] : page
+                            );
 
-                        return {
-                            ...old,
-                            pages: newPages,
-                        };
-                    }
-                });
+                            if (newPages.length > 0 && Array.isArray(newPages[0])) {
+                                newPages[0] = [updatedPost, ...newPages[0]];
+                            } else {
+                                newPages[0] = [updatedPost];
+                            }
+
+                            return {
+                                ...old,
+                                pages: newPages,
+                            };
+                        }
+                    });
+
+                    await queryClient.invalidateQueries({ queryKey });
+                }
 
                 onClose();
             }
