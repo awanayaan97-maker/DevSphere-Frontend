@@ -4,6 +4,8 @@ import { useState } from "react";
 import useCallApi from "./useCallApi"
 import { useQuery } from '@tanstack/react-query';
 
+const EMPTY_DATA = [];
+
 function useApiQuery({
     url,
     type,
@@ -12,7 +14,7 @@ function useApiQuery({
     enabled = true,
     staleTime = 1000 * 60 * 5,
     gcTime = 1000 * 60 * 30,
-    queryKey: customQueryKey 
+    queryKey: customQueryKey
 }) {
 
     const token = localStorage.getItem("token");
@@ -20,6 +22,7 @@ function useApiQuery({
     const [error, setError] = useState()
 
     const getData = async () => {
+        setError(null);
         const result = await callApi(url, type, data, token);
         if (!result.status) {
             const errMsg = result?.message || "Something went wrong";
@@ -47,7 +50,7 @@ function useApiQuery({
     return {
         ...queryResult,
         isLoading: isReallyLoading,
-        data: queryResult.data || [],
+        data: queryResult.data ?? EMPTY_DATA,
         error,
         setError,
         queryKey,

@@ -32,6 +32,7 @@ import { CommunityAIProvider } from './Context/CommunityAIContext';
 import Dashboard from './Pages/Dashboard/Dashboard';
 import { NetworkBanner } from './Components/NetworkBanner/NetworkBanner';
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import AiAssistant from './Pages/AiAssistant/Assistant';
 
 
 const queryClient = new QueryClient({
@@ -188,7 +189,13 @@ const router = createBrowserRouter([
   {
     path: "*",
     element: <NotFound />
+  },
+
+  {
+    path: '/ai/:id',
+    element: <AiAssistant />
   }
+
 
 ]
 )
@@ -198,7 +205,7 @@ createRoot(document.getElementById('root')).render(
 
   <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
     <QueryClientProvider client={queryClient}>
-      <ReactQueryDevtools initialIsOpen={false}/>
+      <ReactQueryDevtools initialIsOpen={false} />
       <CommunityAIProvider>
         <ThemeProvider>
           <AuthProvider>

@@ -17,16 +17,16 @@ function UserAvatar({ userData, id }) {
         .map((name) => name[0]?.toUpperCase() || "")
         .join("") || "U";
 
-    const handleClick = () => {
-        if (id) {
-            navigate(`/user/${id}`);
-        }
-    };
+    // const handleClick = () => {
+    //     if (id) {
+    //         navigate(`/user/${id}`);
+    //     }
+    // };
 
     return (
         <button
             type="button"
-            onClick={handleClick}
+            // onClick={handleClick}
             className="user-avatar-wrapper-btn"
             style={{ background: "none", border: "none", padding: 0, cursor: "pointer" }}
         >

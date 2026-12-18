@@ -13,22 +13,22 @@ import useCallApi from "../../hooks/useCallApi";
 import ArticlesEndMessage from "../../Components/ArticlesEndMessage/ArticlesEndMessage";
 import NoResults from "../../Components/NoResults/NoResults";
 import DevelopersToFollow from "../../Components/DevelopersToFollow/DevelopersToFollow";
-import CommunityAI from "../../Components/CommunityAI/CommunityAI";
 import Alert from "../../Components/Alert/Alert";
 import useCheckLogin from "../../hooks/useCheckLogin";
 import useDiscoverData from "../../hooks/useDiscoverData";
 import useUrlFilters from "../../hooks/useUrlFilters";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
 function Community() {
 
+    const navigate = useNavigate()
     const API_URL = import.meta.env.VITE_API_URL;
     const token = localStorage.getItem("token");
     const queryClient = useQueryClient();
     const { user } = useContext(AuthContext);
     const [showComposer, setShowComposer] = useState(false);
     const [postToEdit, setPostToEdit] = useState(null);
-    const [isAIopen, setIsAIopen] = useState(false);
     const [confirmDeletePost, setConfirmDeletePost] = useState(null)
     const { callApi } = useCallApi();
     const { trendingTopics, popularUsers, tagsLoading, devsLoading } = useDiscoverData("posts")
@@ -130,7 +130,7 @@ function Community() {
                     </p>
                 </div>
 
-                <button className="ai-assistant-btn" onClick={() => check(setIsAIopen)}>
+                <button className="ai-assistant-btn" onClick={() => {check; navigate(`/ai/:123`)} }>
                     <span>AI Assistant</span>
                 </button>
             </header>
@@ -361,12 +361,6 @@ function Community() {
                 </section>
 
             </div>
-
-            {isAIopen && (
-                <div className="community-ai-overlay">
-                    <CommunityAI onClose={() => setIsAIopen(false)} />
-                </div>
-            )}
 
         </main>
     );

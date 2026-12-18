@@ -1,0 +1,39 @@
+
+
+
+
+.notification-menu-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.notification-menu-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notification-menu-button-active {
+    background: var(--color-surface-hover);
+}
+
+.notification-menu-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+    background: #e5484d;
+    color: #ffffff;
+    border: 2px solid var(--color-background, #ffffff);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}

@@ -6,7 +6,7 @@ const useCheckLogin = () => {
 
     const [showAlert, setShowAlert] = useState(false);
 
-    function check(stateFn) {
+    function check(stateFn = null) {
 
         const token = localStorage.getItem("token");
         if (!token) {
@@ -18,6 +18,8 @@ const useCheckLogin = () => {
             stateFn(true);
             return;
         }
+
+        return
     }
 
     return { showAlert, setShowAlert, check };

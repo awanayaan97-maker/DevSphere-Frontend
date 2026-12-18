@@ -1,12 +1,11 @@
 
-import React, { useState, useContext, useEffect, useRef } from "react";
+import { useState, useContext, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import "./Navbar.css";
 
 import { AuthContext } from "../../Context/AuthContext";
-import Alert from "../Alert/Alert";
-import NotificationDropdown from "../NotificationDropdown/NotificationDropdown";
-import useCallApi from "../../hooks/useCallApi";
+import ProfileDropdown from "../ProfileDropdown/ProfileDropdown";
+import NotificationMenu from "../NotificationMenu/NotificationMenu";
 import Logo from "../Logo/Logo";
 import ThemeToggle from "../ThemeToggle/ThemeToggle";
 
@@ -16,69 +15,17 @@ function Navbar() {
     const navigate = useNavigate();
 
     const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [isNotificationOpen, setIsNotificationOpen] = useState(false);
     const [showAlert, setShowAlert] = useState(false);
     const [searchInput, setSearchInput] = useState("");
+    const inputRef = useRef(null);
 
     const {
         user,
-        logout,
-        notifications,
-        unreadCount,
-        setUnreadCount
+        logout
     } = useContext(AuthContext);
 
-    const { callApi } = useCallApi();
-    const API_URL = import.meta.env.VITE_API_URL;
 
-    const dropdownRef = useRef(null);
-    const inputRef = useRef(null);
-    const notificationRef = useRef(null);
-
-
-    // Notification API
-    useEffect(() => {
-
-        if (!isNotificationOpen) return;
-
-        const notificationTrue = async () => {
-            await callApi(
-                `${API_URL}/api/user/notification`,
-                "PUT",
-                [],
-                token
-            );
-        };
-
-        notificationTrue();
-
-    }, [isNotificationOpen]);
-
-
-    // Close profile dropdown on outside click
-    useEffect(() => {
-
-        const handleClickOutside = (event) => {
-            if (
-                dropdownRef.current &&
-                !dropdownRef.current.contains(event.target)
-            ) {
-                setIsDropdownOpen(false);
-            }
-        };
-
-        document.addEventListener("mousedown", handleClickOutside);
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-
-    }, []);
-
-
-    // Mobile drawer scroll lock
     useEffect(() => {
 
         document.body.style.overflow = isMobileMenuOpen ? "hidden" : "unset";
@@ -90,7 +37,6 @@ function Navbar() {
     }, [isMobileMenuOpen]);
 
 
-    // Keyboard search shortcut
     useEffect(() => {
 
         function handleKeyDown(e) {
@@ -119,40 +65,9 @@ function Navbar() {
     }, []);
 
 
-    // Close notification and profile dropdown on outside click
-    useEffect(() => {
-
-        function handleClickOutside(e) {
-
-            if (
-                notificationRef.current &&
-                !notificationRef.current.contains(e.target)
-            ) {
-                setIsNotificationOpen(false);
-            }
-
-            if (
-                dropdownRef.current &&
-                !dropdownRef.current.contains(e.target)
-            ) {
-                setIsDropdownOpen(false);
-            }
-        }
-
-        document.addEventListener("mousedown", handleClickOutside);
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-
-    }, []);
-
-
-    // Logout
     const handleLogoutConfirm = () => {
         logout();
 
-        setIsDropdownOpen(false);
         setIsMobileMenuOpen(false);
         setShowAlert(false);
 
@@ -164,8 +79,6 @@ function Navbar() {
         setIsMobileMenuOpen(false);
     };
 
-
-    // Avatar
     const renderAvatar = () => {
 
         if (user) {
@@ -194,8 +107,6 @@ function Navbar() {
         return <div className="navbar-avatar-placeholder" />;
     };
 
-
-    // Search
     function handleSearch() {
 
         if (!searchInput?.trim()) return;
@@ -207,18 +118,14 @@ function Navbar() {
         setIsMobileSearchOpen(false);
     }
 
-
-    // Mobile navigation link
     const closeMenuAndNavigate = () => {
         closeMobileMenu();
-        setIsDropdownOpen(false);
     };
 
 
     return (
         <header className="navbar">
 
-            {/* Logout Alert */}
             {showAlert && (
                 <Alert
                     title="Log Out"
@@ -229,8 +136,6 @@ function Navbar() {
                 />
             )}
 
-
-            {/* Mobile Search */}
             <div
                 className={`mobile-search-overlay ${isMobileSearchOpen ? "active" : ""
                     }`}
@@ -275,8 +180,6 @@ function Navbar() {
 
             </div>
 
-
-            {/* Navbar Left */}
             <div className="navbar-left">
 
                 <button
@@ -292,8 +195,6 @@ function Navbar() {
 
             </div>
 
-
-            {/* Desktop Search */}
             <div className="navbar-search">
 
                 <i
@@ -318,8 +219,6 @@ function Navbar() {
 
             </div>
 
-
-            {/* Navbar Actions */}
             <div className="navbar-actions">
 
                 <button
@@ -336,162 +235,10 @@ function Navbar() {
 
                 {token ? (
                     <>
-
-                        {/* Notifications */}
-                        <div
-                            className="notification-wrapper"
-                            ref={notificationRef}
-                        >
-
-                            <button
-                                type="button"
-                                className={`icon-btn notification-button ${isNotificationOpen
-                                    ? "notification-button-active"
-                                    : ""
-                                    }`}
-                                aria-label="Notifications"
-                                onClick={() => {
-                                    setIsNotificationOpen((prev) => {
-                                        const nextState = !prev;
-
-                                        if (nextState) {
-                                            setUnreadCount(0);
-                                        }
-
-                                        return nextState;
-                                    });
-                                }}
-                            >
-
-                                <i className="fa-solid fa-bell"></i>
-
-                                {unreadCount > 0 && (
-                                    <span className="notification-badge">
-                                        {unreadCount > 9 ? "9+" : unreadCount}
-                                    </span>
-                                )}
-
-                            </button>
-
-                            {isNotificationOpen && (
-                                <NotificationDropdown
-                                    notifications={notifications}
-                                />
-                            )}
-
-                        </div>
-
-
-                        {/* Desktop Profile Dropdown */}
-                        <div
-                            className="avatar-dropdown-wrapper"
-                            ref={dropdownRef}
-                        >
-
-                            <button
-                                type="button"
-                                className="navbar-avatar-btn"
-                                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                aria-label="User menu"
-                            >
-                                <div className="navbar-avatar">
-                                    {renderAvatar()}
-                                </div>
-                            </button>
-
-
-                            {isDropdownOpen && (
-                                <div className="profile-dropdown-menu">
-
-                                    <div className="dropdown-user-header">
-                                        <strong>
-                                            {user?.firstName}{" "}
-                                            {user?.lastName || ""}
-                                        </strong>
-
-                                        {/* <span>
-                                            @{user?.username || "username"}
-                                        </span> */}
-                                    </div>
-
-                                    <div className="dropdown-divider"></div>
-
-                                    <ul className="dropdown-links">
-
-                                        <li>
-                                            <Link
-                                                to="/profile"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                            >
-                                                <i className="fa-solid fa-user"></i>
-                                                <span>Profile</span>
-                                            </Link>
-                                        </li>
-
-                                        <li>
-                                            <Link
-                                                to="/connections/followers"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                            >
-                                                <i className="fa-solid fa-user-group"></i>
-                                                <span>Connections</span>
-                                            </Link>
-                                        </li>
-
-                                        <li>
-                                            <Link
-                                                to="/drafts"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                            >
-                                                <i className="fa-solid fa-file-lines"></i>
-                                                <span>My Drafts</span>
-                                            </Link>
-                                        </li>
-
-                                        <li>
-                                            <Link
-                                                to="/bookmarks"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                            >
-                                                <i className="fa-solid fa-bookmark"></i>
-                                                <span>My Bookmarks</span>
-                                            </Link>
-                                        </li>
-
-                                        <li>
-                                            <Link
-                                                to="/settings"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                            >
-                                                <i className="fa-solid fa-gear"></i>
-                                                <span>Settings</span>
-                                            </Link>
-                                        </li>
-
-                                    </ul>
-
-                                    <div className="dropdown-divider"></div>
-
-                                    <button
-                                        type="button"
-                                        className="dropdown-logout-btn"
-                                        onClick={() => {
-                                            setIsDropdownOpen(false);
-                                            setShowAlert(true);
-                                        }}
-                                    >
-                                        <i className="fa-solid fa-right-from-bracket"></i>
-                                        <span>Log Out</span>
-                                    </button>
-
-                                </div>
-                            )}
-
-                        </div>
-
+                        <NotificationMenu />
+                        <ProfileDropdown />
                     </>
                 ) : (
-
                     <div className="auth-buttons desktop-only-auth">
 
                         <Link to="/login" className="btn-login">
@@ -503,27 +250,22 @@ function Navbar() {
                         </Link>
 
                     </div>
-
                 )}
 
             </div>
 
-
-            {/* Mobile Drawer Overlay */}
             <div
                 className={`mobile-menu-overlay ${isMobileMenuOpen ? "active" : ""
                     }`}
                 onClick={closeMobileMenu}
             ></div>
 
-
-            {/* Mobile Drawer */}
             <aside
                 className={`mobile-menu-drawer ${isMobileMenuOpen ? "active" : ""
                     }`}
             >
 
-                {/* Drawer Header */}
+
                 <div className="mobile-menu-header">
 
                     <Link
@@ -550,7 +292,6 @@ function Navbar() {
 
                 <div className="mobile-menu-content">
 
-                    {/* User Information */}
                     {token && (
                         <div
                             className="mobile-user-profile"
@@ -582,8 +323,6 @@ function Navbar() {
 
 
                     <nav className="mobile-nav-links">
-
-                        {/* MENU */}
                         <span className="mobile-menu-label">
                             Menu
                         </span>
@@ -624,7 +363,7 @@ function Navbar() {
                         )}
 
 
-                        {/* CREATE */}
+                    
                         {token && (
                             <>
                                 <span className="mobile-menu-label">
@@ -642,7 +381,7 @@ function Navbar() {
                         )}
 
 
-                        {/* ACCOUNT */}
+                    
                         {token && (
                             <>
                                 <span className="mobile-menu-label">
@@ -695,7 +434,7 @@ function Navbar() {
                     </nav>
 
 
-                    {/* Drawer Footer */}
+                
                     <div className="mobile-menu-footer">
 
                         {!token ? (

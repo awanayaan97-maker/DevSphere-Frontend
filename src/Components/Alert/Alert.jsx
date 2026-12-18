@@ -1,3 +1,6 @@
+
+
+
 import "./Alert.css";
 
 function Alert({
@@ -5,7 +8,8 @@ function Alert({
     message,
     actionText,
     onAction,
-    onClose
+    onClose,
+    isLoading = false
 }) {
     return (
         <div className="alert-overlay">
@@ -15,6 +19,7 @@ function Alert({
                 <button
                     className="alert-close-btn"
                     onClick={onClose}
+                    disabled={isLoading}
                 >
                     <i className="fa-solid fa-xmark"></i>
                 </button>
@@ -33,9 +38,9 @@ function Alert({
                         <button
                             className="alert-action-btn"
                             onClick={onAction}
+                            disabled={isLoading}
                         >
-                            {actionText}
-                            {/* <i className="fa-solid fa-arrow-right"></i> */}
+                            {isLoading ? "Deleting..." : actionText}
                         </button>
                     )}
 
