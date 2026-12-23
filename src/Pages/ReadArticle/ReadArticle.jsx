@@ -46,6 +46,10 @@ function ReadArticle() {
         return setupSidebarSticky();
     }, [data]);
 
+    useEffect(() => {
+        setMessages([]);
+    }, [id]);
+
 
     function scrollToComments() {
 
@@ -847,19 +851,14 @@ function ReadArticle() {
 
             </div>
 
-            {isAiOpen ?
-                <ArticleAIChat
-                    articleId={id}
-                    isOpen={isAiOpen}
-                    onClose={() => setIsAiOpen(false)}
-                    messages={messages}
-                    setMessages={setMessages}
-                />
+            <ArticleAIChat
+                articleId={id}
+                isOpen={isAiOpen}
+                onClose={() => setIsAiOpen(false)}
+                messages={messages}
+                setMessages={setMessages}
+            />
 
-                :
-
-                ""
-            }
 
         </main>
     );

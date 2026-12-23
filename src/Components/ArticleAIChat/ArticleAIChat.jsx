@@ -6,7 +6,7 @@ import { AuthContext } from "../../Context/AuthContext";
 import useCallApi from "../../hooks/useCallApi";
 import UserAvatar from "../UserAvatar/UserAvatar";
 import AskAiButton from "../AskAiButton/AskAiButton";
-
+import AssistantTypingIndicator from "../AssistantTypingIndicator/AssistantTypingIndicator";
 import "./ArticleAIChat.css";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -27,161 +27,273 @@ export default function ArticleAIChat({
     onClose,
     messages,
     setMessages,
- }) {
+}) {
+
+
     const { user } = useContext(AuthContext);
     const userData = user;
     const userId = userData?._id || userData?.id;
 
-    const { loading, error, setError, callApi } = useCallApi();
+    const { error, setError } = useCallApi();
+
     const [input, setInput] = useState("");
+    const [isGenerating, setIsGenerating] = useState(false);
 
     const messagesEndRef = useRef(null);
-    const messagesRef = useRef([]);
+    const messagesRef = useRef(messages);
     const requestLockRef = useRef(false);
     const articleIdRef = useRef(articleId);
+    const abortControllerRef = useRef(null);
 
     useEffect(() => {
         messagesRef.current = messages;
     }, [messages]);
 
-
     useEffect(() => {
+
         articleIdRef.current = articleId;
+        abortControllerRef.current?.abort();
+        abortControllerRef.current = null;
+        requestLockRef.current = false;
         messagesRef.current = [];
-        // setMessages([]);
+
+        setMessages([]);
         setInput("");
         setError(null);
-    }, [articleId, setError]);
+        setIsGenerating(false);
+
+        return () => {
+            abortControllerRef.current?.abort();
+        };
+    }, [articleId, setMessages, setError]);
 
     useEffect(() => {
         if (isOpen) {
             messagesEndRef.current?.scrollIntoView({
                 behavior: "smooth",
-                block: "end",
+                block: "end"
             });
         }
-    }, [messages, loading, isOpen]);
+    }, [messages, isGenerating, isOpen]);
 
     const clearError = useCallback(() => {
         setError(null);
     }, [setError]);
 
-    const sendMessage = useCallback(async ({ message, quick, label }) => {
-        if (!isOpen || !articleId || requestLockRef.current || loading) {
+    const sendMessage = useCallback(async ({ query, option = "", label }) => {
+        if (
+            !isOpen ||
+            !articleId ||
+            requestLockRef.current
+        ) {
             return;
         }
+
+        const token = localStorage.getItem("token");
 
         if (!token) {
             setError("Please login to use AI assistant");
             return;
         }
 
-        // Exactly one of message or quick must be provided.
-        if (Boolean(message) === Boolean(quick)) {
+        if (!query.trim() && !option) {
             setError("Please select an option or enter a question.");
             return;
         }
 
-        // History mein naya sawal include nahi hoga.
+        if (query.length > 300) {
+            setError("Question cannot exceed 300 characters.");
+            return;
+        }
+
         const history = messagesRef.current
-            .slice(-6)
-            .map(({ role, content }) => ({ role, content }));
+            .filter((message) => message.complete !== false)
+            .slice(-5)
+            .map(({ role, content }) => ({
+                role: role === "assistant" ? "model" : "user",
+                content
+            }));
+
+        const userMessageId = crypto.randomUUID();
+        const assistantMessageId = crypto.randomUUID();
 
         const userMessage = {
+            id: userMessageId,
             role: "user",
-            content: label || message,
+            content: label || query,
+            complete: false
         };
 
-        const previousMessages = messagesRef.current;
-        const updatedMessages = [...previousMessages, userMessage];
+        const assistantMessage = {
+            id: assistantMessageId,
+            role: "assistant",
+            content: "",
+            complete: false
+        };
 
-        requestLockRef.current = true;
+        const updatedMessages = [
+            ...messagesRef.current,
+            userMessage,
+            assistantMessage
+        ];
+
         messagesRef.current = updatedMessages;
         setMessages(updatedMessages);
+
+        requestLockRef.current = true;
+        setIsGenerating(true);
         setError(null);
 
-        const body = {
-            articleId,
-            history,
-            ...(quick ? { quick } : { message }),
-        };
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
 
         try {
-            const response = await callApi(
-                `${API_URL}/api/ai/article-chat`,
-                "POST",
-                body,
-                token
+            const response = await fetch(
+                `${API_URL}/api/ai/article-ai/${articleId}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        query,
+                        history,
+                        option
+                    }),
+                    signal: controller.signal
+                }
             );
 
-            // Agar user ne article change kar diya ho, purana jawab mat dikhana.
-            if (articleIdRef.current !== articleId) return;
+            if (!response.ok) {
+                const errorData = await response.json();
 
-            if (response?.status !== true) {
                 throw new Error(
-                    response?.message || "AI is temporarily unavailable."
+                    errorData?.message || "AI is temporarily unavailable."
                 );
             }
 
-            const answer = response?.data?.answer;
-
-            if (typeof answer !== "string" || !answer.trim()) {
-                throw new Error("AI returned an empty response.");
+            if (!response.body) {
+                throw new Error("Streaming response is not available.");
             }
 
-            const assistantMessage = {
-                role: "assistant",
-                content: answer,
-            };
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
 
-            const finalMessages = [
-                ...messagesRef.current,
-                assistantMessage,
-            ];
+            while (true) {
+                const { done, value } = await reader.read();
 
-            messagesRef.current = finalMessages;
-            setMessages(finalMessages);
+                if (done) break;
+
+                if (
+                    controller.signal.aborted ||
+                    articleIdRef.current !== articleId
+                ) {
+                    break;
+                }
+
+                const chunk = decoder.decode(value, {
+                    stream: true
+                });
+
+                if (!chunk) continue;
+
+                const updated = messagesRef.current.map((message) =>
+                    message.id === assistantMessageId
+                        ? {
+                            ...message,
+                            content: message.content + chunk
+                        }
+                        : message
+                );
+
+                messagesRef.current = updated;
+                setMessages(updated);
+            }
+
+            const remaining = decoder.decode();
+
+            if (
+                remaining &&
+                !controller.signal.aborted &&
+                articleIdRef.current === articleId
+            ) {
+                const updated = messagesRef.current.map((message) =>
+                    message.id === assistantMessageId
+                        ? {
+                            ...message,
+                            content: message.content + remaining
+                        }
+                        : message
+                );
+
+                messagesRef.current = updated;
+                setMessages(updated);
+            }
+
+            if (
+                !controller.signal.aborted &&
+                articleIdRef.current === articleId
+            ) {
+                const completedMessages = messagesRef.current.map((message) =>
+                    message.id === userMessageId ||
+                        message.id === assistantMessageId
+                        ? { ...message, complete: true }
+                        : message
+                );
+
+                messagesRef.current = completedMessages;
+                setMessages(completedMessages);
+            }
         } catch (err) {
-            if (articleIdRef.current !== articleId) return;
-
-            // Failed request ka latest user message remove karo.
-            const rolledBackMessages = messagesRef.current.slice(0, -1);
-
-            messagesRef.current = rolledBackMessages;
-            setMessages(rolledBackMessages);
-
-            setError(
-                err?.message || "Something went wrong. Please try again."
-            );
+            if (err.name !== "AbortError") {
+                if (articleIdRef.current === articleId) {
+                    setError(
+                        err?.message || "Something went wrong. Please try again."
+                    );
+                }
+            }
         } finally {
-            requestLockRef.current = false;
+            if (abortControllerRef.current === controller) {
+                abortControllerRef.current = null;
+                requestLockRef.current = false;
+
+                if (articleIdRef.current === articleId) {
+                    setIsGenerating(false);
+                }
+            }
         }
-    }, [articleId, callApi, isOpen, loading, setError, token]);
+    }, [articleId, isOpen, setError, setMessages]);
 
     const handleQuickOption = (option) => {
         sendMessage({
-            quick: option.key,
-            label: option.label,
+            query: "",
+            option: option.key,
+            label: option.label
         });
     };
 
     const handleSubmit = (event) => {
         event.preventDefault();
-
         const text = input.trim();
-
-        if (!text || loading || text.length > 300) return;
+        if (!text || isGenerating || text.length > 300) return;
 
         setInput("");
-
         sendMessage({
-            message: text,
-            label: text,
+            query: text,
+            option: "",
+            label: text
         });
     };
 
+    const handleStop = () => {
+        abortControllerRef.current?.abort();
+    };
+
     const handleClose = () => {
-        if (!loading) onClose?.();
+        if (!isGenerating) {
+            onClose?.();
+        }
     };
 
     if (!isOpen) return null;
@@ -210,14 +322,14 @@ export default function ArticleAIChat({
                         type="button"
                         className="article-ai-close"
                         onClick={handleClose}
-                        disabled={loading}
+                        disabled={isGenerating}
                         aria-label="Close assistant"
                     >
                         <i className="fa-solid fa-xmark" />
                     </button>
                 </header>
 
-                <div className="article-ai-messages" aria-busy={loading}>
+                <div className="article-ai-messages" aria-busy={isGenerating}>
                     {messages.length === 0 && (
                         <div className="article-ai-welcome">
                             <div className="article-ai-welcome-icon">
@@ -237,7 +349,7 @@ export default function ArticleAIChat({
                                         className="article-ai-option"
                                         key={option.key}
                                         onClick={() => handleQuickOption(option)}
-                                        disabled={loading}
+                                        disabled={isGenerating}
                                     >
                                         <span className="article-ai-option-icon">
                                             <i className={`fa-solid ${option.icon}`} />
@@ -277,16 +389,22 @@ export default function ArticleAIChat({
                                     </div>
 
                                     <div className="article-ai-bubble article-ai-assistant-bubble">
-                                        <ReactMarkdown>
-                                            {message.content}
-                                        </ReactMarkdown>
+                                        {message.content ? (
+                                            <ReactMarkdown>
+                                                {message.content}
+                                            </ReactMarkdown>
+                                        ) : (
+                                            !message.complete && isGenerating && (
+                                                <AssistantTypingIndicator />
+                                            )
+                                        )}
                                     </div>
                                 </>
                             )}
                         </div>
                     ))}
 
-                    {loading && (
+                    {/* {isGenerating && (
                         <div className="article-ai-searching">
                             <div className="article-ai-searching-avatar">
                                 <AskAiButton />
@@ -304,7 +422,7 @@ export default function ArticleAIChat({
                                 </span>
                             </div>
                         </div>
-                    )}
+                    )} */}
 
                     <div ref={messagesEndRef} />
                 </div>
@@ -315,12 +433,12 @@ export default function ArticleAIChat({
                         <span>{typeof error === "string" ? error : error?.message || "Something went wrong."}</span>
 
                         <button
-                            type="button"
-                            onClick={clearError}
-                            aria-label="Dismiss error"
-                            disabled={loading}
+                            type={isGenerating ? "button" : "submit"}
+                            onClick={isGenerating ? handleStop : undefined}
+                            disabled={!isGenerating && !input.trim()}
+                            aria-label={isGenerating ? "Stop generation" : "Send message"}
                         >
-                            <i className="fa-solid fa-xmark" />
+                            <i className={`fa-solid ${isGenerating ? "fa-stop" : "fa-arrow-up"}`} />
                         </button>
                     </div>
                 )}
@@ -354,7 +472,7 @@ export default function ArticleAIChat({
                             maxLength={300}
                             rows={1}
                             aria-label="Ask about this article"
-                            disabled={loading}
+                            disabled={isGenerating}
                         />
 
                         <div className="article-ai-composer-footer">
@@ -362,7 +480,7 @@ export default function ArticleAIChat({
 
                             <button
                                 type="submit"
-                                disabled={loading || !input.trim()}
+                                disabled={isGenerating || !input.trim()}
                                 aria-label="Send message"
                             >
                                 <i className="fa-solid fa-arrow-up" />

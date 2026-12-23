@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import "./Sidebar.css";
+import AskAiButton from "../AskAiButton/AskAiButton";
 
 function Sidebar() {
     const navigate = useNavigate();
@@ -28,6 +29,12 @@ function Sidebar() {
                 <NavLink to="/community" className={navClass}>
                     <i className="fa-solid fa-users"></i>
                     <span>Community</span>
+                </NavLink>
+
+                <NavLink to="/ai/new" className={navClass}>
+                    {/* <AskAiButton/> */}
+                    <i className="fa-solid fa-message"></i>
+                    <span>Assistant</span>
                 </NavLink>
 
                 <NavLink to="/dashboard" className={navClass}>

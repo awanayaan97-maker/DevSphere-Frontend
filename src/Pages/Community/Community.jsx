@@ -130,7 +130,7 @@ function Community() {
                     </p>
                 </div>
 
-                <button className="ai-assistant-btn" onClick={() => {check; navigate(`/ai/:123`)} }>
+                <button className="ai-assistant-btn" onClick={() => {check; navigate(`/ai/new`)} }>
                     <span>AI Assistant</span>
                 </button>
             </header>
