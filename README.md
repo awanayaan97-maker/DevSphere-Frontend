@@ -59,8 +59,6 @@ DevSphere offers two different AI experiences, each designed for a specific purp
 
 #### Community AI Assistant
 
-![DevSphere Assistant Page](./screenshots/assistant-page.jpg)
-
 ![Community AI Code Response](./screenshots/community-ai-2.png)
 
 #### Article AI Assistant
