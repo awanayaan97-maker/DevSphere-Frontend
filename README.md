@@ -52,14 +52,14 @@ Keep track of your published articles, drafts, posts, followers, and top-perform
 
 ### AI-Powered Assistance
 
-DevSphere offers two different AI experiences:
+DevSphere offers two different AI experiences, each designed for a specific purpose:
 
-- **Community AI Assistant:** A general-purpose programming assistant with Ask, Explain, Debug, and Review modes.
-- **Article AI Assistant:** An article-aware assistant that uses the current article's content to answer questions and help readers understand it.
+- **Community AI Assistant:** A dedicated programming companion with Ask, Explain, Debug, and Review modes. It supports streaming responses, saved conversations, chat history, and conversation summaries for longer discussions.
+- **Article AI Assistant:** An article-aware helper that uses the current public article as context, supports custom questions and quick actions, and streams explanations without mixing article discussions into saved community conversations.
 
 #### Community AI Assistant
 
-![Community AI Assistant](./screenshots/community-ai-1.png)
+![DevSphere Assistant Page](./screenshots/assistant-page.jpg)
 
 ![Community AI Code Response](./screenshots/community-ai-2.png)
 
