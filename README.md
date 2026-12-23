@@ -9,7 +9,7 @@ DevSphere is a full-stack developer community platform where developers can shar
 
 This project was built over **3 months**, with a focus on understanding the technologies behind each feature and applying them to solve real development problems — not just making things work, but understanding how and why they work.
 
- **Live Application:** https://devsphere-app.netlify.app/
+ **Live Application:** https://dev-sphere-frontend-two.vercel.app/
 
  **Frontend Repository:** https://github.com/awanayaan97-maker/DevSphere-Frontend
 
@@ -59,7 +59,13 @@ DevSphere offers two different AI experiences, each designed for a specific purp
 
 #### Community AI Assistant
 
+<<<<<<< HEAD
 ![Community AI Code Response](./screenshots/community-ai-2.png)
+=======
+![Community AI Assistant](./screenshots/AIAssistant.png)
+
+![Community AI Code Response](./screenshots/AIAssistant-2.png)
+>>>>>>> 4cab53d (Update README)
 
 #### Article AI Assistant
 
@@ -194,7 +200,7 @@ Open the local URL provided by Vite in your browser.
 | Backend | Vercel |
 | Database | MongoDB |
 
-**Live Application:** https://devsphere-app.netlify.app/
+**Live Application:** https://dev-sphere-frontend-two.vercel.app/
 
 ---
 
